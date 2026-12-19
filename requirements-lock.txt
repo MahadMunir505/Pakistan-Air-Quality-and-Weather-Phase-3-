@@ -1,0 +1,12 @@
+# Exact versions this project was installed with (from the pip install on the developer machine).
+# Use these to reproduce results and so the saved model (models/best_model.joblib) loads: pip install -r requirements-lock.txt
+# A .joblib file is only guaranteed to load with the scikit-learn version that saved it.
+streamlit==1.68.0
+plotly==7.2.0
+pandas==3.1.2
+numpy==2.5.5
+pydantic==2.14.4
+pydantic-settings==2.16.4
+requests==2.34.2
+scikit-learn==1.10.0
+joblib==1.6.0

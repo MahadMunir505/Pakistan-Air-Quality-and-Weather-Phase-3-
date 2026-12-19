@@ -1,0 +1,466 @@
+{
+  "generated_at": "2026-12-19T14:39:29",
+  "task": {
+    "type": "regression",
+    "target": "target_pm2_5_24h",
+    "horizon_hours": 24,
+    "description": "Predict PM2.5 (\u00b5g/m\u00b3) 24 hours ahead for a city, from current pollutants, weather, PM2.5 lags and the hour of day."
+  },
+  "data": {
+    "rows_in_cleaned_csv": 14550,
+    "rows_ml_table": 14310,
+    "rows_without_target_dropped": 240,
+    "cities": [
+      "Faisalabad",
+      "Islamabad",
+      "Karachi",
+      "Lahore",
+      "Multan",
+      "Peshawar",
+      "Quetta",
+      "Rahim Yar Khan",
+      "Rawalpindi",
+      "Sialkot"
+    ],
+    "split_type": "chronological hold-out",
+    "test_fraction": 0.2,
+    "rows_train": 11200,
+    "rows_test": 2870,
+    "rows_gap_dropped": 240,
+    "train_start": "2026-10-20 00:00:00",
+    "train_end": "2026-12-05 15:00:00",
+    "test_start": "2026-12-06 16:00:00",
+    "test_end": "2026-12-18 14:00:00",
+    "gap_hours": 24,
+    "target_balance": {
+      "all": {
+        "mean": 71.5,
+        "median": 53.9,
+        "std": 59.0,
+        "min": 0.1,
+        "p90": 149.5,
+        "max": 502.9,
+        "category_share_pct": {
+          "Good": 2.8,
+          "Moderate": 28.8,
+          "Unhealthy for Sensitive Groups": 19.8,
+          "Unhealthy": 33.7,
+          "Very Unhealthy": 12.0,
+          "Hazardous": 2.9
+        }
+      },
+      "train": {
+        "mean": 72.3,
+        "median": 53.3,
+        "std": 61.0,
+        "min": 0.1,
+        "p90": 152.7,
+        "max": 502.9,
+        "category_share_pct": {
+          "Good": 2.8,
+          "Moderate": 29.7,
+          "Unhealthy for Sensitive Groups": 19.2,
+          "Unhealthy": 32.4,
+          "Very Unhealthy": 12.6,
+          "Hazardous": 3.2
+        }
+      },
+      "test": {
+        "mean": 68.2,
+        "median": 55.2,
+        "std": 50.5,
+        "min": 0.5,
+        "p90": 131.8,
+        "max": 322.2,
+        "category_share_pct": {
+          "Good": 2.5,
+          "Moderate": 25.2,
+          "Unhealthy for Sensitive Groups": 22.6,
+          "Unhealthy": 38.6,
+          "Very Unhealthy": 9.4,
+          "Hazardous": 1.7
+        }
+      }
+    }
+  },
+  "seed": {
+    "random_state": 42,
+    "used_by": "RandomForestRegressor, HistGradientBoostingRegressor, RandomizedSearchCV, permutation importance. Ridge and the chronological split are deterministic."
+  },
+  "features": {
+    "numeric": [
+      "pm2_5",
+      "pm10",
+      "carbon_monoxide",
+      "nitrogen_dioxide",
+      "sulphur_dioxide",
+      "ozone",
+      "dust",
+      "temperature",
+      "humidity",
+      "precipitation",
+      "wind_speed",
+      "pressure",
+      "pm2_5_lag_1h",
+      "pm2_5_lag_3h",
+      "pm2_5_lag_6h",
+      "pm2_5_lag_12h",
+      "pm2_5_lag_24h",
+      "pm2_5_mean_24h",
+      "is_weekend"
+    ],
+    "cyclical": [
+      "hour",
+      "wind_direction"
+    ],
+    "categorical": [
+      "city"
+    ],
+    "n_input_columns": 22,
+    "n_after_preprocessing": 33,
+    "excluded": "aqi (it is computed from PM2.5), date/year/month (not predictive in a 3-month window)"
+  },
+  "search": {
+    "type": "RandomizedSearchCV",
+    "cv": {
+      "splitter": "TimeSeriesSplit",
+      "n_splits": 5,
+      "gap_rows": 240,
+      "folds": [
+        {
+          "fold": 1,
+          "train_rows": 1630,
+          "validation_rows": 1866,
+          "train_period": "20 Oct 00:00 \u2192 26 Oct 18:00",
+          "validation_period": "27 Oct 19:00 \u2192 04 Nov 13:00"
+        },
+        {
+          "fold": 2,
+          "train_rows": 3496,
+          "validation_rows": 1866,
+          "train_period": "20 Oct 00:00 \u2192 03 Nov 13:00",
+          "validation_period": "04 Nov 13:00 \u2192 12 Nov 08:00"
+        },
+        {
+          "fold": 3,
+          "train_rows": 5362,
+          "validation_rows": 1866,
+          "train_period": "20 Oct 00:00 \u2192 11 Nov 08:00",
+          "validation_period": "12 Nov 08:00 \u2192 20 Nov 02:00"
+        },
+        {
+          "fold": 4,
+          "train_rows": 7228,
+          "validation_rows": 1866,
+          "train_period": "20 Oct 00:00 \u2192 19 Nov 02:00",
+          "validation_period": "20 Nov 02:00 \u2192 27 Nov 21:00"
+        },
+        {
+          "fold": 5,
+          "train_rows": 9094,
+          "validation_rows": 1866,
+          "train_period": "20 Oct 00:00 \u2192 26 Nov 21:00",
+          "validation_period": "27 Nov 21:00 \u2192 05 Dec 15:00"
+        }
+      ]
+    },
+    "scoring": {
+      "mae": "neg_mean_absolute_error",
+      "rmse": "neg_root_mean_squared_error",
+      "r2": "r2"
+    },
+    "refit_on": "mae",
+    "n_candidates": 4,
+    "n_fits": 20,
+    "n_fits_with_refit": 21,
+    "grid": [
+      {
+        "model": "Ridge",
+        "hyper_parameters": {
+          "model__alpha": [
+            1.0,
+            10.0
+          ]
+        },
+        "candidates": 2
+      },
+      {
+        "model": "RandomForestRegressor",
+        "hyper_parameters": {
+          "model__n_estimators": [
+            60
+          ],
+          "model__max_depth": [
+            8
+          ],
+          "model__min_samples_leaf": [
+            5
+          ]
+        },
+        "candidates": 1
+      },
+      {
+        "model": "HistGradientBoostingRegressor",
+        "hyper_parameters": {
+          "model__learning_rate": [
+            0.1
+          ],
+          "model__max_iter": [
+            100
+          ],
+          "model__max_depth": [
+            4
+          ]
+        },
+        "candidates": 1
+      }
+    ],
+    "best_model": "Ridge",
+    "best_params": "model__alpha=10.0",
+    "best_cv_mae": 23.6058,
+    "best_cv_mae_std": 4.7249,
+    "best_cv_rmse": 34.596,
+    "best_cv_r2": 0.6372,
+    "best_train_mae": 14.7881,
+    "search_seconds": 25.4,
+    "per_model": [
+      {
+        "model": "Ridge",
+        "params": "model__alpha=10.0",
+        "mean_cv_mae": 23.6058,
+        "std_cv_mae": 4.7249,
+        "mean_cv_rmse": 34.596,
+        "mean_cv_r2": 0.6372
+      },
+      {
+        "model": "RandomForestRegressor",
+        "params": "model__n_estimators=60, model__min_samples_leaf=5, model__max_depth=8",
+        "mean_cv_mae": 24.9384,
+        "std_cv_mae": 7.617,
+        "mean_cv_rmse": 38.0848,
+        "mean_cv_r2": 0.5751
+      },
+      {
+        "model": "HistGradientBoostingRegressor",
+        "params": "model__max_iter=100, model__max_depth=4, model__learning_rate=0.1",
+        "mean_cv_mae": 25.4166,
+        "std_cv_mae": 8.2032,
+        "mean_cv_rmse": 38.8642,
+        "mean_cv_r2": 0.5675
+      }
+    ]
+  },
+  "test": {
+    "mae": 24.423,
+    "rmse": 36.471,
+    "r2": 0.4787,
+    "rows": 2870,
+    "bias": -3.33,
+    "share_within_tol": 34.1,
+    "tolerance": 10.0,
+    "mae_pct_of_mean": 35.8
+  },
+  "baselines": {
+    "Training mean": {
+      "mae": 38.13,
+      "rmse": 50.68,
+      "r2": -0.0067
+    },
+    "Persistence (PM2.5 now)": {
+      "mae": 26.46,
+      "rmse": 41.996,
+      "r2": 0.3087
+    }
+  },
+  "improvement_vs_persistence_pct": 7.7,
+  "per_city": [
+    {
+      "city": "Karachi",
+      "rows": 287,
+      "mae": 10.827,
+      "rmse": 14.213,
+      "r2": -0.0085
+    },
+    {
+      "city": "Islamabad",
+      "rows": 287,
+      "mae": 12.473,
+      "rmse": 16.38,
+      "r2": 0.5641
+    },
+    {
+      "city": "Rawalpindi",
+      "rows": 287,
+      "mae": 12.523,
+      "rmse": 16.441,
+      "r2": 0.5608
+    },
+    {
+      "city": "Peshawar",
+      "rows": 287,
+      "mae": 14.752,
+      "rmse": 19.133,
+      "r2": 0.6621
+    },
+    {
+      "city": "Rahim Yar Khan",
+      "rows": 287,
+      "mae": 16.474,
+      "rmse": 20.456,
+      "r2": 0.2891
+    },
+    {
+      "city": "Quetta",
+      "rows": 287,
+      "mae": 19.379,
+      "rmse": 25.093,
+      "r2": -0.8428
+    },
+    {
+      "city": "Sialkot",
+      "rows": 287,
+      "mae": 32.223,
+      "rmse": 41.615,
+      "r2": 0.1917
+    },
+    {
+      "city": "Multan",
+      "rows": 287,
+      "mae": 33.705,
+      "rmse": 40.79,
+      "r2": 0.2441
+    },
+    {
+      "city": "Lahore",
+      "rows": 287,
+      "mae": 34.879,
+      "rmse": 44.446,
+      "r2": 0.0612
+    },
+    {
+      "city": "Faisalabad",
+      "rows": 287,
+      "mae": 56.99,
+      "rmse": 75.995,
+      "r2": 0.1428
+    }
+  ],
+  "importance": [
+    {
+      "feature": "pm2_5",
+      "mae_increase": 11.6273,
+      "std": 0.2531
+    },
+    {
+      "feature": "city",
+      "mae_increase": 7.0898,
+      "std": 0.3059
+    },
+    {
+      "feature": "pm2_5_mean_24h",
+      "mae_increase": 2.4714,
+      "std": 0.0545
+    },
+    {
+      "feature": "temperature",
+      "mae_increase": 1.0277,
+      "std": 0.0977
+    },
+    {
+      "feature": "hour",
+      "mae_increase": 0.6849,
+      "std": 0.0593
+    },
+    {
+      "feature": "pressure",
+      "mae_increase": 0.532,
+      "std": 0.0983
+    },
+    {
+      "feature": "pm2_5_lag_1h",
+      "mae_increase": 0.4905,
+      "std": 0.0217
+    },
+    {
+      "feature": "pm10",
+      "mae_increase": 0.3771,
+      "std": 0.0688
+    },
+    {
+      "feature": "pm2_5_lag_24h",
+      "mae_increase": 0.3547,
+      "std": 0.0648
+    },
+    {
+      "feature": "wind_speed",
+      "mae_increase": 0.2342,
+      "std": 0.0292
+    },
+    {
+      "feature": "pm2_5_lag_3h",
+      "mae_increase": 0.1283,
+      "std": 0.0182
+    },
+    {
+      "feature": "nitrogen_dioxide",
+      "mae_increase": 0.0728,
+      "std": 0.0165
+    },
+    {
+      "feature": "pm2_5_lag_12h",
+      "mae_increase": 0.0634,
+      "std": 0.0037
+    },
+    {
+      "feature": "ozone",
+      "mae_increase": 0.0569,
+      "std": 0.034
+    },
+    {
+      "feature": "is_weekend",
+      "mae_increase": 0.0446,
+      "std": 0.004
+    },
+    {
+      "feature": "sulphur_dioxide",
+      "mae_increase": 0.0169,
+      "std": 0.0006
+    },
+    {
+      "feature": "pm2_5_lag_6h",
+      "mae_increase": 0.0063,
+      "std": 0.0012
+    },
+    {
+      "feature": "humidity",
+      "mae_increase": 0.0042,
+      "std": 0.0054
+    },
+    {
+      "feature": "dust",
+      "mae_increase": 0.0034,
+      "std": 0.0702
+    },
+    {
+      "feature": "precipitation",
+      "mae_increase": -0.0402,
+      "std": 0.0134
+    },
+    {
+      "feature": "carbon_monoxide",
+      "mae_increase": -0.0507,
+      "std": 0.0073
+    },
+    {
+      "feature": "wind_direction",
+      "mae_increase": -0.093,
+      "std": 0.0161
+    }
+  ],
+  "versions": {
+    "scikit-learn": "1.10.0",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5"
+  },
+  "total_seconds": 28.4
+}

@@ -1,0 +1,8 @@
+# Phase 03 (PyTorch + Optuna + MLflow). Install after requirements.txt:
+#     pip install -r requirements-dl.txt
+# Needs a Python version that PyTorch publishes wheels for (3.12 or 3.13 are the safe choice). If pip says
+# "No matching distribution found for torch", see README > Phase 03 > Setup.
+torch>=2.5
+mlflow>=3.0
+optuna>=4.0
+matplotlib>=3.8
