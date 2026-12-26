@@ -1,20 +1,4 @@
-"""
-TRAIN — Phase 02: end-to-end scikit-learn pipeline with cross-validated hyper-parameter search.
 
-    1. LOAD      reload the cleaned CSV written by the Phase-01 ETL and build features + the 24-hour-ahead target
-    2. SPLIT     chronological hold-out: the LAST 20 % of the time line is the test set, never used for tuning.
-                 A 24-hour gap is removed between train and test because a training row's target lies 24 h ahead.
-    3. SEARCH    GridSearchCV (or RandomizedSearchCV) over Pipeline(preprocess -> model) with TimeSeriesSplit,
-                 comparing Ridge, RandomForest and HistGradientBoosting. Best candidate = lowest mean CV MAE.
-    4. EVALUATE  the winning pipeline (already refit on the whole training period) is scored ONCE on the test set,
-                 next to two baselines: "always the training mean" and "same as now" (persistence)
-    5. SAVE      models/best_model.joblib, reports/ml_report.json, reports/cv_results.csv, test_predictions.csv
-
-Usage
-    python ml/train.py                       # full grid search (about 80 pipeline fits)
-    python ml/train.py --fast                # tiny grid, a few seconds
-    python ml/train.py --search random --n-iter 10
-"""
 import argparse
 import json
 import sys
@@ -223,3 +207,182 @@ if __name__ == "__main__":
             cv_splits=args.cv_splits)
     except FileNotFoundError as exc:
         sys.exit(f"ERROR: {exc}")
+'''
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+'''
