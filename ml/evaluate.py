@@ -1,10 +1,52 @@
-"""
-EVALUATE — metrics, baselines and diagnostics for the held-out test set.
+'''
 
-MAE   mean absolute error in µg/m³ (easy to explain: "on average the forecast is off by X µg/m³")
-RMSE  like MAE but large misses count more (pollution spikes)
-R²    share of the variance explained (1 = perfect, 0 = no better than always predicting the mean)
-"""
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+'''
 import numpy as np
 import pandas as pd
 from sklearn.inspection import permutation_importance
