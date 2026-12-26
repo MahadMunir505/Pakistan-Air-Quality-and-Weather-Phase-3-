@@ -106,12 +106,14 @@ def run_all(n_trials: int = config.DL_N_TRIALS, max_epochs: int = config.DL_MAX_
             hp = dict(BASELINE_HP)
             mlflow.log_params({**shared_params, **hp, "max_epochs": max_epochs, "early_stopping": "off"})
             loaders = make_loaders(hp["batch_size"])
-            h = dt.fit(make_model(hp), loaders, hp, max_epochs, None, False, config.DL_LOSS, lambda e, r: tr.log_epoch(e, r))
+            base_model = make_model(hp)
+            h = dt.fit(base_model, loaders, hp, max_epochs, None, False, config.DL_LOSS, lambda e, r: tr.log_epoch(e, r))
             summary = dt.overfitting_summary(h)
             mlflow.log_metrics({"best_val_loss": h["best_val_loss"], "best_val_mae": h["val_mae"][h["best_epoch"] - 1],
                                 "final_val_loss": summary["final_val_loss"], "best_epoch": h["best_epoch"],
                                 "val_rise_after_best_pct": summary["val_rise_after_best_pct"]})
             _log_run_files(h, "Baseline: no dropout, no weight decay, no early stopping", {"overfitting": summary})
+            tr.log_model(base_model, n_numeric)
             run_ids["baseline"] = run.info.run_id
         baseline = {"run_id": run_ids["baseline"], "hyperparameters": hp, "history": _curves(h), "overfitting": summary}
         log(f"[BASELINE] {h['epochs_run']} epochs, lowest validation loss at epoch {h['best_epoch']}, "

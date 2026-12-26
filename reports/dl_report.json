@@ -1,0 +1,645 @@
+{
+  "generated_at": "2026-12-26T17:20:37",
+  "pipeline_id": "20261226-171930",
+  "task": {
+    "type": "regression",
+    "target": "target_pm2_5_24h",
+    "horizon_hours": 24,
+    "description": "Same task as Phase 02: PM2.5 24 hours ahead, now with a PyTorch network that predicts the change from PM2.5 now."
+  },
+  "data": {
+    "rows_in_cleaned_csv": 14550,
+    "rows_ml_table": 14310,
+    "cities": [
+      "Faisalabad",
+      "Islamabad",
+      "Karachi",
+      "Lahore",
+      "Multan",
+      "Peshawar",
+      "Quetta",
+      "Rahim Yar Khan",
+      "Rawalpindi",
+      "Sialkot"
+    ],
+    "split_type": "chronological hold-out",
+    "test_fraction": 0.2,
+    "rows_train": 9040,
+    "rows_test": 2870,
+    "rows_gap_dropped": 240,
+    "train_start": "2026-10-21 00:00:00",
+    "train_end": "2026-11-27 15:00:00",
+    "test_start": "2026-12-06 16:00:00",
+    "test_end": "2026-12-18 14:00:00",
+    "gap_hours": 24,
+    "validation_fraction_of_training_period": 0.15,
+    "rows_val": 1680,
+    "rows_dropped_missing_input": {
+      "train": 240,
+      "val": 0,
+      "test": 0
+    },
+    "gap_rows_dropped_before_validation": 240,
+    "val_start": "2026-11-28 16:00:00",
+    "val_end": "2026-12-05 15:00:00",
+    "features": {
+      "numeric": [
+        "pm2_5",
+        "pm10",
+        "carbon_monoxide",
+        "nitrogen_dioxide",
+        "sulphur_dioxide",
+        "ozone",
+        "dust",
+        "temperature",
+        "humidity",
+        "precipitation",
+        "wind_speed",
+        "pressure",
+        "pm2_5_lag_1h",
+        "pm2_5_lag_3h",
+        "pm2_5_lag_6h",
+        "pm2_5_lag_12h",
+        "pm2_5_lag_24h",
+        "pm2_5_mean_24h",
+        "is_weekend"
+      ],
+      "cyclical": [
+        "hour",
+        "wind_direction"
+      ],
+      "categorical": [
+        "city"
+      ],
+      "n_numeric": 19
+    }
+  },
+  "seed": 42,
+  "device": "cpu",
+  "model": {
+    "architecture": "AirQualityNet(\n  (standardize): Standardize()\n  (cyclic): CyclicEncode()\n  (city_emb): Embedding(10, 2)\n  (concat): Concat()\n  (hidden): Sequential(\n    (0): Linear(in_features=25, out_features=128, bias=True)\n    (1): BatchNorm1d(128, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)\n    (2): ReLU()\n    (3): Dropout(p=0.15000000000000002, inplace=False)\n    (4): Linear(in_features=128, out_features=128, bias=True)\n    (5): BatchNorm1d(128, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)\n    (6): ReLU()\n    (7): Dropout(p=0.15000000000000002, inplace=False)\n  )\n  (head): Linear(in_features=128, out_features=1, bias=True)\n)",
+    "parameters": {
+      "trainable": 20501,
+      "buffers": 556
+    },
+    "shape_trace": [
+      {
+        "step": "input x_num",
+        "layer": "raw numeric features",
+        "dtype": "float32",
+        "shape": [
+          1024,
+          19
+        ]
+      },
+      {
+        "step": "input x_cyc",
+        "layer": "hour, wind direction",
+        "dtype": "float32",
+        "shape": [
+          1024,
+          2
+        ]
+      },
+      {
+        "step": "input city",
+        "layer": "city index",
+        "dtype": "int64",
+        "shape": [
+          1024
+        ]
+      },
+      {
+        "step": "standardize",
+        "layer": "Standardize",
+        "dtype": "float32",
+        "shape": [
+          1024,
+          19
+        ]
+      },
+      {
+        "step": "cyclic",
+        "layer": "CyclicEncode",
+        "dtype": "float32",
+        "shape": [
+          1024,
+          4
+        ]
+      },
+      {
+        "step": "city_emb",
+        "layer": "Embedding(10 cities \u2192 2)",
+        "dtype": "float32",
+        "shape": [
+          1024,
+          2
+        ]
+      },
+      {
+        "step": "concat",
+        "layer": "Concat",
+        "dtype": "float32",
+        "shape": [
+          1024,
+          25
+        ]
+      },
+      {
+        "step": "hidden.0",
+        "layer": "Linear(25 \u2192 128)",
+        "dtype": "float32",
+        "shape": [
+          1024,
+          128
+        ]
+      },
+      {
+        "step": "hidden.1",
+        "layer": "BatchNorm1d(128)",
+        "dtype": "float32",
+        "shape": [
+          1024,
+          128
+        ]
+      },
+      {
+        "step": "hidden.2",
+        "layer": "ReLU",
+        "dtype": "float32",
+        "shape": [
+          1024,
+          128
+        ]
+      },
+      {
+        "step": "hidden.3",
+        "layer": "Dropout(p=0.15000000000000002)",
+        "dtype": "float32",
+        "shape": [
+          1024,
+          128
+        ]
+      },
+      {
+        "step": "hidden.4",
+        "layer": "Linear(128 \u2192 128)",
+        "dtype": "float32",
+        "shape": [
+          1024,
+          128
+        ]
+      },
+      {
+        "step": "hidden.5",
+        "layer": "BatchNorm1d(128)",
+        "dtype": "float32",
+        "shape": [
+          1024,
+          128
+        ]
+      },
+      {
+        "step": "hidden.6",
+        "layer": "ReLU",
+        "dtype": "float32",
+        "shape": [
+          1024,
+          128
+        ]
+      },
+      {
+        "step": "hidden.7",
+        "layer": "Dropout(p=0.15000000000000002)",
+        "dtype": "float32",
+        "shape": [
+          1024,
+          128
+        ]
+      },
+      {
+        "step": "head",
+        "layer": "Linear(128 \u2192 1)",
+        "dtype": "float32",
+        "shape": [
+          1024,
+          1
+        ]
+      },
+      {
+        "step": "output",
+        "layer": "standardised 24 h change, one number per row",
+        "dtype": "float32",
+        "shape": [
+          1024
+        ]
+      }
+    ],
+    "batch_size_traced": 1024,
+    "loss": "huber",
+    "loss_reason": "PM2.5 is a continuous number, so this is regression (the network predicts the 24-hour change from PM2.5 now). MSE squares errors, so a few extreme pollution spikes would dominate the gradient; MAE ignores size but its gradient does not shrink near zero. Huber loss is quadratic for small errors and linear for errors above delta = 1.0 standard deviations: smooth and robust. The reported metric is MAE, which Huber follows closely.",
+    "optimizer": "AdamW",
+    "scheduler": "ReduceLROnPlateau(factor=0.5, patience=3)"
+  },
+  "baseline": {
+    "run_id": "3e02c3d48db24ebe87dc36eb6e7621f4",
+    "hyperparameters": {
+      "lr": 0.003,
+      "weight_decay": 0.0,
+      "dropout": 0.0,
+      "n_layers": 3,
+      "hidden_size": 256,
+      "batch_size": 128,
+      "city_emb_dim": 8
+    },
+    "history": {
+      "epoch": [
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0,
+        6.0,
+        7.0,
+        8.0,
+        9.0,
+        10.0,
+        11.0,
+        12.0,
+        13.0,
+        14.0,
+        15.0
+      ],
+      "train_loss": [
+        0.29084,
+        0.21719,
+        0.18734,
+        0.15479,
+        0.14019,
+        0.10666,
+        0.09074,
+        0.08563,
+        0.07594,
+        0.05803,
+        0.05344,
+        0.04916,
+        0.04268,
+        0.03835,
+        0.03618
+      ],
+      "val_loss": [
+        0.59096,
+        0.78784,
+        0.869,
+        0.91167,
+        0.9376,
+        0.73592,
+        0.84808,
+        0.9417,
+        0.91751,
+        0.91282,
+        0.87979,
+        0.84792,
+        0.88202,
+        0.84922,
+        0.86371
+      ],
+      "val_mae": [
+        31.067,
+        38.033,
+        40.737,
+        42.123,
+        43.084,
+        35.975,
+        40.124,
+        43.082,
+        42.373,
+        42.17,
+        40.975,
+        39.843,
+        41.257,
+        39.977,
+        40.453
+      ],
+      "lr": [
+        0.003,
+        0.003,
+        0.003,
+        0.003,
+        0.0015,
+        0.0015,
+        0.0015,
+        0.0015,
+        0.00075,
+        0.00075,
+        0.00075,
+        0.00075,
+        0.00038,
+        0.00038,
+        0.00038
+      ],
+      "best_epoch": 1,
+      "best_val_loss": 0.5909604810533069,
+      "epochs_run": 15,
+      "stopped_early": false,
+      "seconds": 20.75,
+      "restored_best": false
+    },
+    "overfitting": {
+      "best_epoch": 1,
+      "epochs_run": 15,
+      "best_val_loss": 0.591,
+      "final_val_loss": 0.8637,
+      "final_train_loss": 0.0362,
+      "val_rise_after_best_pct": 46.2,
+      "overfits": true,
+      "train_val_gap_at_end": 0.8275,
+      "train_val_gap_at_best": 0.3001
+    }
+  },
+  "tuning": {
+    "sampler": "TPESampler(seed=42)",
+    "pruner": "MedianPruner(n_startup_trials=5, n_warmup_steps=5)",
+    "objective": "validation MAE of the best epoch (\u00b5g/m\u00b3)",
+    "n_trials": 4,
+    "n_complete": 4,
+    "n_pruned": 0,
+    "search_space": [
+      {
+        "name": "lr",
+        "kind": "log-uniform",
+        "range": [
+          0.0001,
+          0.01
+        ],
+        "meaning": "AdamW step size"
+      },
+      {
+        "name": "weight_decay",
+        "kind": "log-uniform",
+        "range": [
+          1e-06,
+          0.01
+        ],
+        "meaning": "L2-style penalty on the weights"
+      },
+      {
+        "name": "dropout",
+        "kind": "uniform (step 0.05)",
+        "range": [
+          0.0,
+          0.5
+        ],
+        "meaning": "share of units switched off in training"
+      },
+      {
+        "name": "n_layers",
+        "kind": "integer",
+        "range": [
+          1,
+          3
+        ],
+        "meaning": "hidden layers"
+      },
+      {
+        "name": "hidden_size",
+        "kind": "choice",
+        "range": [
+          32,
+          64,
+          128,
+          256
+        ],
+        "meaning": "units per hidden layer"
+      },
+      {
+        "name": "batch_size",
+        "kind": "choice",
+        "range": [
+          128,
+          256,
+          512
+        ],
+        "meaning": "rows per training step"
+      },
+      {
+        "name": "city_emb_dim",
+        "kind": "choice",
+        "range": [
+          2,
+          4,
+          8
+        ],
+        "meaning": "size of the city embedding vector"
+      }
+    ],
+    "best_params": {
+      "lr": 0.0002310201887845295,
+      "weight_decay": 5.415244119402541e-06,
+      "dropout": 0.15000000000000002,
+      "n_layers": 2,
+      "hidden_size": 128,
+      "batch_size": 512,
+      "city_emb_dim": 2
+    },
+    "best_val_mae": 27.441,
+    "max_epochs": 15,
+    "patience": 4
+  },
+  "final": {
+    "run_id": "50dba5da23ce4bdc8c95c51e5ccc4ee2",
+    "hyperparameters": {
+      "lr": 0.0002310201887845295,
+      "weight_decay": 5.415244119402541e-06,
+      "dropout": 0.15000000000000002,
+      "n_layers": 2,
+      "hidden_size": 128,
+      "batch_size": 512,
+      "city_emb_dim": 2
+    },
+    "history": {
+      "epoch": [
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0
+      ],
+      "train_loss": [
+        0.35136,
+        0.31767,
+        0.29877,
+        0.29391,
+        0.28431
+      ],
+      "val_loss": [
+        0.49702,
+        0.5235,
+        0.53704,
+        0.5268,
+        0.53537
+      ],
+      "val_mae": [
+        27.326,
+        28.239,
+        28.685,
+        28.306,
+        28.603
+      ],
+      "lr": [
+        0.00023,
+        0.00023,
+        0.00023,
+        0.00023,
+        0.00012
+      ],
+      "best_epoch": 1,
+      "best_val_loss": 0.4970165167536054,
+      "epochs_run": 5,
+      "stopped_early": true,
+      "seconds": 3.35,
+      "restored_best": true
+    },
+    "overfitting": {
+      "best_epoch": 1,
+      "epochs_run": 5,
+      "best_val_loss": 0.497,
+      "final_val_loss": 0.5354,
+      "final_train_loss": 0.2843,
+      "val_rise_after_best_pct": 7.7,
+      "overfits": true,
+      "train_val_gap_at_end": 0.2511,
+      "train_val_gap_at_best": 0.1457
+    },
+    "val": {
+      "mae": 27.326,
+      "rmse": 39.018,
+      "r2": 0.791
+    },
+    "test": {
+      "mae": 25.292,
+      "rmse": 40.008,
+      "r2": 0.3726,
+      "rows": 2870,
+      "bias": 4.61,
+      "share_within_tol": 39.7,
+      "tolerance": 10.0,
+      "mae_pct_of_mean": 37.1
+    },
+    "baselines": {
+      "Training mean": {
+        "mae": 36.226,
+        "rmse": 50.704,
+        "r2": -0.0076
+      },
+      "Persistence (PM2.5 now)": {
+        "mae": 26.46,
+        "rmse": 41.996,
+        "r2": 0.3087
+      }
+    },
+    "improvement_vs_persistence_pct": 4.4,
+    "per_city": [
+      {
+        "city": "Quetta",
+        "rows": 287,
+        "mae": 10.307,
+        "rmse": 16.06,
+        "r2": 0.2451
+      },
+      {
+        "city": "Karachi",
+        "rows": 287,
+        "mae": 11.771,
+        "rmse": 15.033,
+        "r2": -0.1282
+      },
+      {
+        "city": "Islamabad",
+        "rows": 287,
+        "mae": 14.657,
+        "rmse": 19.598,
+        "r2": 0.376
+      },
+      {
+        "city": "Rawalpindi",
+        "rows": 287,
+        "mae": 15.294,
+        "rmse": 20.254,
+        "r2": 0.3335
+      },
+      {
+        "city": "Peshawar",
+        "rows": 287,
+        "mae": 15.725,
+        "rmse": 21.122,
+        "r2": 0.5882
+      },
+      {
+        "city": "Rahim Yar Khan",
+        "rows": 287,
+        "mae": 19.414,
+        "rmse": 23.967,
+        "r2": 0.0241
+      },
+      {
+        "city": "Lahore",
+        "rows": 287,
+        "mae": 33.198,
+        "rmse": 47.267,
+        "r2": -0.0618
+      },
+      {
+        "city": "Sialkot",
+        "rows": 287,
+        "mae": 35.026,
+        "rmse": 46.757,
+        "r2": -0.0203
+      },
+      {
+        "city": "Multan",
+        "rows": 287,
+        "mae": 35.725,
+        "rmse": 44.943,
+        "r2": 0.0823
+      },
+      {
+        "city": "Faisalabad",
+        "rows": 287,
+        "mae": 61.802,
+        "rmse": 85.249,
+        "r2": -0.0787
+      }
+    ]
+  },
+  "phase2": {
+    "model": "Ridge",
+    "test_mae": 24.007,
+    "test_r2": 0.4787,
+    "test_rmse": 36.468,
+    "persistence_mae": 26.46
+  },
+  "mlflow": {
+    "tracking_uri": "sqlite:///D:/PAI Phase  3.1.1/Pakistan-Air-Quality-and-Weather-Phase-3--main/mlflow.db",
+    "experiment": "air-quality-pm25-pytorch",
+    "experiment_id": "1",
+    "artifact_root": "file:///D:/PAI%20Phase%20%203.1.1/Pakistan-Air-Quality-and-Weather-Phase-3--main/mlartifacts",
+    "ui_command": "python mlflow_ui.py",
+    "ui_url": "http://127.0.0.1:5000",
+    "run_ids": {
+      "baseline": "3e02c3d48db24ebe87dc36eb6e7621f4",
+      "tuning": "1b6353c9231e45478d83d33c8ced685b",
+      "final": "50dba5da23ce4bdc8c95c51e5ccc4ee2"
+    },
+    "model_uri": "models:/m-4f7a27a98d824ba58bb6c35634ad8751",
+    "load_uri": "runs:/50dba5da23ce4bdc8c95c51e5ccc4ee2/model"
+  },
+  "versions": {
+    "torch": "2.16.0+cpu",
+    "mlflow": "3.19.0",
+    "optuna": "5.1.0",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5"
+  },
+  "total_seconds": 66.6
+}

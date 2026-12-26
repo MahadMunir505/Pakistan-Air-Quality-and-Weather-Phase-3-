@@ -1232,12 +1232,9 @@ def page_forecast() -> None:
     st.write("")
     a, b = st.columns([3, 2])
     with a, card():
-        titled("Now vs forecast, by city", "PM2.5 µg/m³")
-        long = fc.melt(id_vars="city", value_vars=["pm2_5_now", "pm2_5_forecast"], var_name="when", value_name="PM2.5")
-        long["when"] = long["when"].map({"pm2_5_now": "Now", "pm2_5_forecast": "Forecast"})
-        show(px.bar(long, x="city", y="PM2.5", color="when", barmode="group"), 340)
+        ann_forecast_table()
     with b, card():
-        titled("Forecast table")
+        titled("Forecast table (scikit-learn)")
         html_table(fc[["city", "pm2_5_now", "pm2_5_forecast", "forecast_aqi", "forecast_category"]])
         st.write("")
 
@@ -1279,13 +1276,15 @@ DL_STEPS = [
 TRAIN_LOOP_CODE = '''for x_num, x_cyc, city, y in loader:
     optimizer.zero_grad()                              # 1. clear the old gradients (PyTorch adds new ones to them)
     pred = model(x_num, x_cyc, city)                   # 2. forward pass
-    loss = loss_fn(pred, model.standardize_target(y))  # 3. loss: how wrong was this batch?
+    loss = loss_fn(pred, model.standardize_target(y, x_num))  # 3. loss: how wrong was this batch?
     loss.backward()                                    # 4. backward pass: d(loss)/d(weight) for every weight
     optimizer.step()                                   # 5. update every weight a little (AdamW)
 
 @torch.no_grad()                                       # validation: no graph, no gradients
 def evaluate(model, loader, loss_fn):
     model.eval()                                       # Dropout off, BatchNorm uses its running statistics
+    for x_num, x_cyc, city, y in loader:
+        out = model(x_num, x_cyc, city)                # forward only: no backward(), no step()
     ...                                                # (model.train() is switched back on at the next epoch)'''
 DATASET_CODE = '''class AirQualityDataset(Dataset):
     def __len__(self):  return len(self.y)             # how many rows
@@ -1350,7 +1349,7 @@ def dl_stepper(R: dict) -> None:
         ("Data", f"{d['rows_train']:,}", f"train rows · {d['rows_val']:,} validation · {d['rows_test']:,} test"),
         ("Model", f"{m['parameters']['trainable']:,}", f"trainable weights · batch of {m['batch_size_traced']} traced"),
         ("Train", f"{f['history']['best_epoch']}/{f['history']['epochs_run']}", "best epoch / epochs run · early stopping"),
-        ("Track", f"{t['n_trials'] + 3}", f"MLflow runs · {t['n_trials']} Optuna trials ({t['n_pruned']} pruned)"),
+        ("Track", f"{t['n_trials'] + (3 if R['baseline'] else 2)}", f"MLflow runs · {t['n_trials']} Optuna trials ({t['n_pruned']} pruned)"),
     ]
     html = "".join(f'<div class="step"><div class="n">{i}</div><div class="t">{a}</div><div class="m">{b}</div>'
                    f'<div class="s">{c}</div></div>' for i, (a, b, c) in enumerate(steps, 1))
@@ -1582,7 +1581,7 @@ def page_dl_tuning() -> None:
     kpi(c[0], "Trials run", f"{T['n_trials']}", f"{T['n_complete']} complete · {T['n_pruned']} pruned", accent=True)
     kpi(c[1], "Best validation MAE", f"{T['best_val_mae']:.2f}", "µg/m³ (the tuning score)")
     kpi(c[2], "Hyper-parameters tuned", f"{len(T['search_space'])}", "see the table below")
-    kpi(c[3], "MLflow runs", f"{T['n_trials'] + 3}", f"experiment {ml_run['experiment']}")
+    kpi(c[3], "MLflow runs", f"{T['n_trials'] + (3 if R['baseline'] else 2)}", f"experiment {ml_run['experiment']}")
     st.write("")
     finding(f"Optuna ran <b>{T['n_trials']} trials</b> ({T['sampler']}); the pruner stopped {T['n_pruned']} early because they were worse than the median of earlier "
             f"trials. The score of a trial is the <b>validation MAE</b> of its best epoch, so the test set played no part in the choice. "
@@ -1712,6 +1711,27 @@ def load_logged_dl_model(run_id: str):
     return libs["predict"].load_logged_model(run_id)
 
 
+def ann_forecast_table() -> None:
+    """24-hour forecast of the ANN (the PyTorch network), using the model loaded back from MLflow."""
+    titled("ANN deep learning forecast, by city", "Artificial neural network (PyTorch), loaded from MLflow. PM2.5 µg/m³.")
+    libs, _ = dl_libs()
+    if libs is None:
+        dl_libs_missing()
+        return
+    if not dl_ready():
+        callout("The ANN is not trained yet. Run <code>python dl/run.py</code> or use the DL pipeline page.")
+        return
+    try:
+        model = load_logged_dl_model(get_dl_report()["mlflow"]["run_ids"]["final"])
+        fc = libs["predict"].forecast_latest(model, DF)
+    except Exception as exc:
+        st.error(f"Could not load the ANN from MLflow: {exc}")
+        return
+    html_table(fc[["city", "pm2_5_now", "pm2_5_forecast", "forecast_aqi", "forecast_category"]]
+               .rename(columns={"pm2_5_forecast": "ANN forecast"}))
+    st.write("")
+
+
 def page_dl_results() -> None:
     page_header("DL results", "The held-out test score, the loss curves, and what was done about overfitting.", dl_chips())
     if not dl_ready():
@@ -1784,40 +1804,39 @@ def page_dl_results() -> None:
             st.caption("The final model's weights are those of its best epoch; the baseline keeps the weights of its LAST epoch (nothing protects it).")
             st.write("")
 
+    section("ANN deep learning model: results", "What the artificial neural network predicts, and how far off it is.")
     a, b = st.columns(2)
     with a, card():
-        titled("Test MAE: model against baselines", "Lower is better.")
-        bars = {"Training mean": F["baselines"]["Training mean"]["mae"], "Persistence": persist["mae"]}
-        if p2:
-            bars[f"Phase 02 ({p2['model'].replace('Regressor', '')})"] = p2["test_mae"]
-        bars["PyTorch network"] = test["mae"]
-        show(bar_fig(pd.Series(bars), "MAE (µg/m³)"), 300)
+        titled("The ANN that produced these results")
+        st.code(f"input layer    {R['data']['features']['n_numeric']} numeric + hour and wind (sin, cos) + city embedding\n"
+                f"hidden layers  {T['best_params']['n_layers']} × {T['best_params']['hidden_size']} units (Linear → BatchNorm → ReLU → Dropout)\n"
+                f"output layer   1 unit: PM2.5 {config.HORIZON_HOURS} hours ahead", language="text")
+        st.caption(f"{R['model']['parameters']['trainable']:,} trainable weights · {R['model']['loss']} loss · {R['model']['optimizer']}.")
+        st.write("")
     with b, card():
-        titled("Test MAE by city")
-        pc = pd.DataFrame(F["per_city"]).set_index("city")["mae"].sort_values()
-        show(bar_fig(pc, "MAE (µg/m³)", horizontal=True), 300)
+        ann_forecast_table()
 
     a, b = st.columns(2)
     with a, card():
-        titled("Actual vs predicted (test set)", "Points on the dashed diagonal are perfect forecasts.")
-        sample = preds.sample(min(len(preds), 2500), random_state=0)
-        fig = px.scatter(sample, x="y_true", y="y_pred", opacity=.45, labels={"y_true": "Actual PM2.5", "y_pred": "Predicted PM2.5"})
-        fig.update_traces(marker=dict(color=P["accent"], size=5))
-        top = float(max(sample["y_true"].max(), sample["y_pred"].max()))
-        fig.add_trace(go.Scatter(x=[0, top], y=[0, top], mode="lines", line=dict(color=P["muted"], dash="dash"), showlegend=False))
-        show(fig, 340)
+        titled("Test MAE: ANN against baselines", "Lower is better.")
+        bars = {"Training mean": F["baselines"]["Training mean"]["mae"], "Persistence": persist["mae"]}
+        if p2:
+            bars[f"Phase 02 ({p2['model'].replace('Regressor', '')})"] = p2["test_mae"]
+        bars["ANN (PyTorch)"] = test["mae"]
+        html_table(pd.DataFrame([{"model": k, "test MAE (µg/m³)": round(v, 2)} for k, v in bars.items()]))
+        st.write("")
     with b, card():
-        titled("Residuals (actual − predicted)", "Centred near 0 means no systematic bias.")
-        fig = px.histogram(preds, x="residual", nbins=40, labels={"residual": "Residual (µg/m³)"})
-        fig.update_traces(marker_color=P["accent"])
-        show(fig, 340)
+        titled("ANN test MAE by city", "µg/m³, best city first.")
+        html_table(pd.DataFrame(F["per_city"]).sort_values("mae")[["city", "mae"]].round(2))
+        st.write("")
     with card():
         city = st.selectbox("City", sorted(preds["city"].unique()), key="dl_city")
-        titled(f"{city}: actual and predicted PM2.5 during the test period")
-        g = preds[preds["city"] == city].sort_values("timestamp")
-        long = g.melt(id_vars="timestamp", value_vars=["y_true", "y_pred"], var_name="series", value_name="PM2.5")
-        long["series"] = long["series"].map({"y_true": "Actual", "y_pred": "Predicted"})
-        show(px.line(long, x="timestamp", y="PM2.5", color="series"), 320)
+        titled(f"{city}: actual PM2.5 and ANN prediction", "The 24 most recent hours of the test period. error = actual − predicted.")
+        g = preds[preds["city"] == city].sort_values("timestamp", ascending=False).head(24)
+        g = g.assign(timestamp=g["timestamp"] + pd.Timedelta(hours=config.HORIZON_HOURS))
+        html_table(g[["timestamp", "y_true", "y_pred", "residual"]].round({"y_true": 1, "y_pred": 1, "residual": 1}).rename(
+            columns={"timestamp": "time forecast for", "y_true": "actual", "y_pred": "ANN prediction", "residual": "error"}), 24)
+        st.write("")
     v = R["versions"]
     st.caption(f"PyTorch {v['torch']} · MLflow {v['mlflow']} · Optuna {v['optuna']} · trained {R['generated_at']} · {R['total_seconds']} s · seed {R['seed']}")
 

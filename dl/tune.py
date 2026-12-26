@@ -48,17 +48,21 @@ def run_study(make_loaders, make_model, n_trials: int, max_epochs: int, patience
     study = optuna.create_study(direction="minimize", sampler=optuna.samplers.TPESampler(seed=config.DL_SEED),
                                 pruner=optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=5))
 
+    best = {"mae": float("inf"), "model": None}     # best completed trial's network, logged on the parent run
+
     def objective(trial: optuna.Trial) -> float:
         hp = suggest(trial)
         dt.set_seed(config.DL_SEED + trial.number)
         mlflow.start_run(run_name=f"trial-{trial.number:02d}", nested=True,
                          tags={"stage": "trial", "pipeline_id": pipeline_id})
         trial.set_user_attr("mlflow_run_id", mlflow.active_run().info.run_id)
+        model, seen = None, []                                    # seen = validation MAE of every epoch
         try:
             mlflow.log_params({**hp, "loss": loss_name, "max_epochs": max_epochs, "patience": patience, "optimizer": "AdamW"})
 
             def on_epoch(epoch: int, row: dict) -> None:
                 tr.log_epoch(epoch, row)
+                seen.append(row["val_mae"])
                 trial.report(row["val_mae"], epoch)               # lets the pruner compare this trial with earlier ones
                 if trial.should_prune():
                     raise optuna.TrialPruned()
@@ -69,6 +73,9 @@ def run_study(make_loaders, make_model, n_trials: int, max_epochs: int, patience
             val = dt.evaluate(model, loaders["val"], dt.make_loss(loss_name), dt.get_device())
             mlflow.log_metrics({"best_val_mae": val["mae"], "best_val_loss": history["best_val_loss"],
                                 "best_epoch": history["best_epoch"], "epochs_run": history["epochs_run"]})
+            tr.log_model(model, len(model.columns["numeric"]))     # every run keeps its model
+            if val["mae"] < best["mae"]:
+                best.update(mae=val["mae"], model=model)
             trial.set_user_attr("best_epoch", history["best_epoch"])
             trial.set_user_attr("epochs_run", history["epochs_run"])
             trial.set_user_attr("seconds", history["seconds"])
@@ -78,6 +85,9 @@ def run_study(make_loaders, make_model, n_trials: int, max_epochs: int, patience
                 + ", ".join(f"{k}={v:.4g}" if isinstance(v, float) else f"{k}={v}" for k, v in hp.items()))
             return val["mae"]
         except optuna.TrialPruned:
+            # a stopped trial still gets its scores and its model (as it was when it was stopped)
+            mlflow.log_metrics({"best_val_mae": min(seen), "epochs_run": len(seen)})
+            tr.log_model(model, len(model.columns["numeric"]))
             mlflow.set_tag("optuna_state", "PRUNED")
             mlflow.end_run(status="KILLED")
             log(f"[TUNE] trial {trial.number:02d}  pruned (worse than the median of earlier trials)")
@@ -87,6 +97,8 @@ def run_study(make_loaders, make_model, n_trials: int, max_epochs: int, patience
             raise
 
     study.optimize(objective, n_trials=n_trials)
+    if best["model"] is not None:
+        tr.log_model(best["model"], len(best["model"].columns["numeric"]))     # the parent 'tuning' run is active again
     return study
 
 

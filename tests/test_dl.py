@@ -213,7 +213,25 @@ def test_full_run_logs_everything_to_mlflow_and_the_model_reloads(clean, isolate
     artifacts = {a.path for a in mlflow.MlflowClient().list_artifacts(final["run_id"])}
     assert {"loss_curves.png", "history.json", "test_predictions.csv", "shape_trace.txt"} <= artifacts
 
+    # every run (baseline, tuning, each trial, final) has parameters, metrics AND a logged model
+    logged = mlflow.search_logged_models(experiment_ids=[final["experiment_id"]], output_format="list")
+    with_model = {m.source_run_id for m in logged}
+    for run_id in runs["run_id"]:
+        data = mlflow.get_run(run_id).data
+        assert data.params and data.metrics and run_id in with_model
+
     model = dp.load_logged_model(final["run_id"])                    # reload FROM MLflow
     fc = dp.forecast_latest(model, clean)
     assert len(fc) == 3 and (fc["pm2_5_forecast"] >= 0).all()
     assert config.DL_REPORT_PATH.exists() and config.DL_TRIALS_PATH.exists()
+
+
+def test_validation_runs_in_eval_mode_without_gradients(prepared):
+    _, splits, _, groups, c2i, _ = prepared
+    model = make_model(prepared)
+    loader = dd.make_loaders(splits, groups, c2i, 64)["val"]
+    seen = []
+    model.register_forward_hook(lambda m, i, o: seen.append((m.training, o.requires_grad)))
+    model.train()
+    dt.evaluate(model, loader, dt.make_loss(), "cpu")
+    assert seen and all(state == (False, False) for state in seen)

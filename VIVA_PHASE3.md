@@ -65,6 +65,8 @@ Every run, parameter, metric per epoch, plot and the model are tracked in MLflow
 
 ## Part 5: Results
 **Rubric:** state the best run's test metric and point to overfitting on the loss curves, with what you did about it.
+**Every run** (baseline, tuning, every trial, final) has parameters, metrics and a logged model. The DL results and Forecast pages show the **ANN** (the PyTorch network) results as tables; the loss curves stay as charts because the rubric asks to point to overfitting on them.
+
 **Show:** `python viva_demo_dl.py results`, or the DL results page (KPIs, the two loss-curve charts, the table of measures).
 **Say:**
 - Test MAE (µg/m³), RMSE and R² of `final-best` are the top KPIs, scored **once** on the held-out hours; compare with persistence ("tomorrow = now") and with the Phase-02 model on the same hours.
