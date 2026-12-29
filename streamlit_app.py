@@ -1236,6 +1236,8 @@ def page_forecast() -> None:
     with b, card():
         titled("Forecast table (scikit-learn)")
         html_table(fc[["city", "pm2_5_now", "pm2_5_forecast", "forecast_aqi", "forecast_category"]])
+        st.download_button("Download forecast (CSV)", fc.to_csv(index=False).encode("utf-8"),
+                           "pm25_forecast.csv", "text/csv")
         st.write("")
 
     with card():

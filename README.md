@@ -159,6 +159,12 @@ copy .env.example .env               # then paste your key
 python etl/etl_pipeline.py           # live API calls -> data/processed/cleaned_dataset.csv, SQLite, reports/etl_report.json
 streamlit run streamlit_app.py       # dashboard; colour theme and mode are in the sidebar under Appearance
 ```
+**Windows PowerShell:** if activation fails with `running scripts is disabled`, run this in the same terminal and activate again:
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+venv\Scripts\activate
+```
+
 Other pipeline options
 ```bash
 python etl/etl_pipeline.py --past-days 30
